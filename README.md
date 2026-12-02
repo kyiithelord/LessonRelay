@@ -37,10 +37,13 @@ Manual phone test:
 2. Upload a lesson PDF. Scan its QR code with the phone camera, open the page, and download the PDF.
 3. Disconnect the router from the internet **while keeping Wi-Fi running**. Turn off mobile data on the phone. Scan the QR code again and download the PDF. If you cannot access the router, create a laptop Wi-Fi hotspot without an upstream internet connection, connect the phone to it, and restart LessonRelay with `-lan-ip` set to the hotspot IPv4 address before scanning the new QR code.
 4. Disconnect the phone from Wi-Fi and confirm the saved PDF still opens.
+5. On the teacher page, rename a test lesson and confirm the student page and downloaded filename use the new title. Turn sharing off and confirm the old link returns 404; turn it on and confirm the link works again. Delete the test lesson and confirm the link and PDF are unavailable.
 
 If the QR link cannot be reached, check that the displayed LAN IP matches the laptop's Wi-Fi address and use `-lan-ip` if necessary. Allow inbound TCP on the student port (default 8081) in the laptop firewall. Some guest Wi-Fi networks enable **client isolation**, which prevents devices from connecting to one another; disable it in the router or use a regular/private Wi-Fi network. Verify both devices are on the same local network.
 
-v0.1 focuses on PDF sharing. Quizzes and CSV exports are planned for a later release.
+The teacher dashboard can search lessons. Open a lesson to rename it, turn sharing off or on, or permanently delete the lesson and its PDF. Turning sharing off makes the student page and download unavailable while keeping the PDF on the laptop. Downloaded PDFs use the lesson title as their filename. Existing v0.1 data is upgraded automatically.
+
+v0.2 focuses on PDF sharing and teacher lesson management. Quizzes and CSV exports are planned for a later release.
 
 ## Contributing
 
