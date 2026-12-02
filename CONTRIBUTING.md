@@ -1,6 +1,6 @@
 # Contributing to LessonRelay
 
-Thanks for helping teachers share lessons locally. v0.1 focuses on reliable PDF sharing; please discuss larger features in an issue before starting work.
+Thanks for helping teachers share lessons locally. The current release focuses on reliable PDF sharing and teacher lesson management; please discuss larger features in an issue before starting work.
 
 ## Development
 
