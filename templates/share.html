@@ -1,1 +1,122 @@
-{{define "share.html"}}<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.Lesson.Title}} · LessonRelay</title><link rel="stylesheet" href="/static/style.css"><main><a href="/">← All lessons</a><section class="card center"><h1>{{.Lesson.Title}}</h1>{{if .Lesson.Revoked}}<p class="notice">Sharing is off. Students cannot open this lesson until you turn sharing on.</p>{{else}}<p>Students: connect to the same Wi-Fi, then scan this code.</p><img class="qr" src="{{.URL}}/qr.png" alt="QR code for lesson"><label>Share URL<input id="share" readonly value="{{.URL}}"></label><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('share').value).then(()=>this.textContent='Copied!')">Copy URL</button>{{end}}<p class="muted">LAN IP: {{.IP}}</p></section><section class="card"><h2>Manage lesson</h2><form method="post" action="/lesson/{{.Lesson.ID}}/edit"><label>Title<input name="title" maxlength="200" required value="{{.Lesson.Title}}"></label><button type="submit">Save title</button></form><hr><form method="post" action="/lesson/{{.Lesson.ID}}/revoke"><button type="submit" class="secondary">{{if .Lesson.Revoked}}Turn sharing on{{else}}Turn sharing off{{end}}</button></form><p class="muted">Turning sharing off blocks the page, PDF download, and QR link. You can turn it on again.</p><hr><form method="post" action="/lesson/{{.Lesson.ID}}/delete" onsubmit="return confirm('Permanently delete this lesson and PDF?')"><button type="submit" class="danger">Delete lesson and PDF</button></form></section></main></html>{{end}}
+{{define "share.html"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Lesson.Title}} · LessonRelay</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="dash-navwrap">
+  <nav class="dash-nav" aria-label="LessonRelay">
+    <span class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      LessonRelay
+    </span>
+    <span class="lan-pill"><i class="lan-dot" aria-hidden="true"></i>{{.IP}}</span>
+  </nav>
+</header>
+
+<main class="wrap wrap-narrow">
+  <a class="back-link" href="/"><span aria-hidden="true">←</span> All lessons</a>
+
+  <section class="card card-qr">
+    <h1 class="share-title">{{.Lesson.Title}}</h1>
+    {{if .Lesson.Revoked}}
+    <p class="notice">
+      <svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Sharing is off. Students cannot open this lesson until you turn sharing on.</span>
+    </p>
+    {{else}}
+    <p class="qr-hint">Students: connect to the same Wi-Fi, then scan this code.</p>
+    <div class="qr-frame"><img class="qr" src="{{.URL}}/qr.png" alt="QR code for lesson"></div>
+    <label class="sr-only" for="share">Share URL</label>
+    <div class="copy-pill">
+      <input id="share" readonly value="{{.URL}}" aria-label="Share URL">
+      <button type="button" class="copy-btn" id="copy-btn" aria-label="Copy URL">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      </button>
+    </div>
+    {{end}}
+    <p class="hint hint-center">LAN IP: {{.IP}}</p>
+  </section>
+
+  <section class="card">
+    <h2>Manage lesson</h2>
+    <form method="post" action="/lesson/{{.Lesson.ID}}/edit" class="inline-form">
+      <label class="sr-only" for="edit-title">Title</label>
+      <input id="edit-title" name="title" maxlength="200" required value="{{.Lesson.Title}}">
+      <button type="submit" class="btn btn-secondary">Save title</button>
+    </form>
+    <hr>
+    <form method="post" action="/lesson/{{.Lesson.ID}}/revoke">
+      <button type="submit" class="btn btn-secondary btn-block">{{if .Lesson.Revoked}}Turn sharing on{{else}}Turn sharing off{{end}}</button>
+    </form>
+    <p class="hint">Turning sharing off blocks the page, PDF download, and QR link. You can turn it on again.</p>
+    <hr>
+    <form method="post" action="/lesson/{{.Lesson.ID}}/delete" id="delete-form">
+      <button type="submit" class="btn btn-danger-ghost btn-block" id="delete-btn">Delete lesson and PDF</button>
+    </form>
+  </section>
+</main>
+<div class="modal-backdrop" id="delete-modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-desc">
+    <span class="modal-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+    </span>
+    <h2 id="delete-title">Delete this lesson?</h2>
+    <p class="modal-desc" id="delete-desc">This permanently deletes &ldquo;{{.Lesson.Title}}&rdquo; and its PDF. Students will no longer be able to open this lesson. This can&rsquo;t be undone.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="delete-cancel">Cancel</button>
+      <button type="button" class="btn btn-danger" id="delete-confirm">Delete lesson</button>
+    </div>
+  </div>
+</div>
+<script>
+  var copyBtn = document.getElementById('copy-btn');
+  var shareInput = document.getElementById('share');
+  if (copyBtn && shareInput) {
+    var copyIcon = copyBtn.innerHTML;
+    var checkIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    copyBtn.addEventListener('click', function () {
+      navigator.clipboard.writeText(shareInput.value).then(function () {
+        copyBtn.innerHTML = checkIcon;
+        copyBtn.setAttribute('aria-label', 'Copied');
+        setTimeout(function () {
+          copyBtn.innerHTML = copyIcon;
+          copyBtn.setAttribute('aria-label', 'Copy URL');
+        }, 1600);
+      });
+    });
+  }
+  var deleteForm = document.getElementById('delete-form');
+  var deleteModal = document.getElementById('delete-modal');
+  var deleteCancel = document.getElementById('delete-cancel');
+  var deleteConfirm = document.getElementById('delete-confirm');
+  if (deleteForm && deleteModal && deleteCancel && deleteConfirm) {
+    var deleteTrigger = document.getElementById('delete-btn');
+    function openDeleteModal() {
+      deleteModal.hidden = false;
+      deleteCancel.focus();
+    }
+    function closeDeleteModal() {
+      deleteModal.hidden = true;
+      if (deleteTrigger) { deleteTrigger.focus(); }
+    }
+    deleteForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      openDeleteModal();
+    });
+    deleteCancel.addEventListener('click', closeDeleteModal);
+    deleteConfirm.addEventListener('click', function () { deleteForm.submit(); });
+    deleteModal.addEventListener('click', function (e) {
+      if (e.target === deleteModal) { closeDeleteModal(); }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !deleteModal.hidden) { closeDeleteModal(); }
+    });
+  }
+</script>
+</body>
+</html>{{end}}

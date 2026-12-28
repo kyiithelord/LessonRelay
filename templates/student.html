@@ -1,1 +1,27 @@
-{{define "student.html"}}<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.Title}} · LessonRelay</title><link rel="stylesheet" href="/static/style.css"><main><header><h1>LessonRelay</h1></header><section class="card center"><h2>{{.Title}}</h2><p>Save this PDF to read it later, even after leaving Wi-Fi.</p><a class="button" href="/l/{{.ID}}/download">Download PDF</a></section></main></html>{{end}}
+{{define "student.html"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · LessonRelay</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="wrap wrap-student">
+  <section class="card card-student">
+    <span class="brand brand-student">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      LessonRelay
+    </span>
+    <h1 class="student-title">{{.Title}}</h1>
+    <p class="student-text">Save this PDF to read it later, even after leaving Wi-Fi.</p>
+    <a class="btn btn-primary btn-download" href="/l/{{.ID}}/download">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download PDF
+    </a>
+    <p class="hint hint-center">Works offline after saving · No sign-in needed</p>
+  </section>
+</main>
+</body>
+</html>{{end}}
