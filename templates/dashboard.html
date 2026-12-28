@@ -1,1 +1,122 @@
-{{define "dashboard.html"}}<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LessonRelay · Teacher</title><link rel="stylesheet" href="/static/style.css"><main><header><h1>LessonRelay</h1><p>Share PDFs with students on the same Wi-Fi.</p></header><section class="card"><h2>New lesson</h2><form action="/upload" method="post" enctype="multipart/form-data"><label>Lesson title<input name="title" maxlength="200" required placeholder="e.g. Chapter 1 notes"></label><label>PDF file<input name="pdf" type="file" accept="application/pdf,.pdf" required></label><p class="muted">Maximum {{.MaxMB}} MiB</p><button type="submit">Share lesson</button></form></section><section class="card"><h2>Lessons</h2><form method="get" action="/" class="search"><label>Search lessons<input name="q" value="{{.Query}}" placeholder="Search by title"></label><button type="submit">Search</button></form>{{if .Lessons}}<ul class="lesson-list">{{range .Lessons}}<li><a href="/lesson/{{.ID}}">{{.Title}}</a>{{if .Revoked}} <span class="badge">Sharing off</span>{{end}}<small>{{.Created}} · {{.SizeBytes}} bytes</small></li>{{end}}</ul>{{else}}<p>No lessons found.</p>{{end}}</section><p class="muted">Student address uses {{.IP}}:{{.Port}}. To change it, restart with <code>-lan-ip</code>.</p></main></html>{{end}}
+{{define "dashboard.html"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LessonRelay</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="dash-hero">
+  <nav class="dash-nav" aria-label="LessonRelay">
+    <span class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      LessonRelay
+    </span>
+    <span class="lan-pill"><i class="lan-dot" aria-hidden="true"></i>{{.IP}}:{{.Port}}</span>
+  </nav>
+
+  <div class="dash-hero-copy">
+    <p class="hero-pill"><span class="hero-pill-dot" aria-hidden="true"></span>Same Wi-Fi · No internet needed</p>
+    <h1>Share lessons<br>on this Wi-Fi.</h1>
+    <p class="lead">Upload a PDF and students on the same network can open it by scanning a QR code — no internet, accounts, or installs needed.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <ol class="steps">
+    <li>
+      <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+      <span><strong>Upload a PDF</strong><small>Give it a title students will recognise.</small></span>
+    </li>
+    <li>
+      <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M7 14v3M10 21h3M21 14v.01M14 18h.01"/></svg></span>
+      <span><strong>Show the QR code</strong><small>Students connect to this Wi-Fi first, then scan.</small></span>
+    </li>
+    <li>
+      <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+      <span><strong>They save it</strong><small>Downloaded PDFs keep working offline.</small></span>
+    </li>
+  </ol>
+
+  <section class="card card-dark">
+    <h2>New lesson</h2>
+    <form action="/upload" method="post" enctype="multipart/form-data">
+      <label class="field-label" for="lesson-title">Lesson title</label>
+      <input id="lesson-title" name="title" maxlength="200" required placeholder="e.g. Chapter 1 notes">
+      <label class="field-label" for="pdf-input">PDF file</label>
+      <div class="dropzone" id="dropzone">
+        <input id="pdf-input" name="pdf" type="file" accept="application/pdf,.pdf" required>
+        <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span class="dropzone-title">Drag a PDF here, or click to browse</span>
+        <span class="dropzone-name" id="file-name">No file chosen</span>
+      </div>
+      <p class="hint">Maximum {{.MaxMB}} MiB · PDF only</p>
+      <button type="submit" class="btn btn-primary btn-block">Share lesson
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Lessons</h2>
+      <span class="count-pill">{{len .Lessons}}</span>
+    </div>
+    <form method="get" action="/" class="search">
+      <span class="search-field">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <label class="sr-only" for="lesson-search">Search lessons</label>
+        <input id="lesson-search" name="q" value="{{.Query}}" placeholder="Search by title">
+      </span>
+      <button type="submit" class="btn btn-secondary">Search</button>
+    </form>
+    {{if .Lessons}}
+    <ul class="lesson-list">
+      {{range .Lessons}}
+      <li>
+        <a class="lesson-row{{if .Revoked}} is-revoked{{end}}" href="/lesson/{{.ID}}">
+          <span class="pdf-badge" aria-hidden="true">PDF</span>
+          <span class="lesson-row-text">
+            <strong>{{.Title}}</strong>
+            <small>{{.Created}} · {{.SizeBytes}} bytes</small>
+          </span>
+          {{if .Revoked}}<span class="badge">Sharing off</span>{{end}}
+          <span class="lesson-chevron" aria-hidden="true">›</span>
+        </a>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <div class="empty-state">
+      <strong>No lessons found.</strong>
+      <span>Upload your first PDF above and it will show up here.</span>
+    </div>
+    {{end}}
+  </section>
+
+  <p class="foot-note">Student address: {{.IP}}:{{.Port}} · Restart with <code>-lan-ip</code> to change it.</p>
+</main>
+<script>
+  var dz = document.getElementById('dropzone');
+  var fi = document.getElementById('pdf-input');
+  var fn = document.getElementById('file-name');
+  fi.addEventListener('change', function () {
+    fn.textContent = fi.files && fi.files[0] ? fi.files[0].name : 'No file chosen';
+  });
+  ['dragover', 'dragenter'].forEach(function (ev) {
+    dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('is-dragging'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('is-dragging'); });
+  });
+  dz.addEventListener('drop', function (e) {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+      fi.files = e.dataTransfer.files;
+      fi.dispatchEvent(new Event('change'));
+    }
+  });
+</script>
+</body>
+</html>{{end}}
