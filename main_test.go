@@ -258,6 +258,39 @@ func TestRejectCrossSiteTeacherMutation(t *testing.T) {
 	}
 }
 
+func TestCombinedPublicHandler(t *testing.T) {
+	a := setup(t, 4*1024*1024)
+	a.publicHost = true
+	h := a.combinedHandler()
+
+	page := httptest.NewRecorder()
+	h.ServeHTTP(page, httptest.NewRequest("GET", "https://lesson-relay.vercel.app/", nil))
+	if page.Code != 200 || !strings.Contains(page.Body.String(), "Share lessons online") {
+		t.Fatalf("public dashboard: %d %s", page.Code, page.Body.String())
+	}
+
+	pdf := []byte("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n")
+	upload := uploadRequest(t, "Fractions", "notes.pdf", pdf)
+	upload.Header.Set("Origin", "https://lesson-relay.vercel.app")
+	upload.Host = "lesson-relay.vercel.app"
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, upload)
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("public upload: %d %s", w.Code, w.Body.String())
+	}
+	id := strings.TrimPrefix(w.Header().Get("Location"), "/lesson/")
+	share := httptest.NewRecorder()
+	h.ServeHTTP(share, httptest.NewRequest("GET", "https://lesson-relay.vercel.app/lesson/"+id, nil))
+	if share.Code != 200 || !strings.Contains(share.Body.String(), "https://lesson-relay.vercel.app/l/"+id) {
+		t.Fatalf("public share page: %d %s", share.Code, share.Body.String())
+	}
+	student := httptest.NewRecorder()
+	h.ServeHTTP(student, httptest.NewRequest("GET", "https://lesson-relay.vercel.app/l/"+id, nil))
+	if student.Code != 200 {
+		t.Fatalf("public student page: %d %s", student.Code, student.Body.String())
+	}
+}
+
 func TestSearchTreatsWildcardsAsText(t *testing.T) {
 	a := setup(t, 1024)
 	uploadedID(t, a, "100% complete")

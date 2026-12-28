@@ -29,7 +29,7 @@
       <span>Sharing is off. Students cannot open this lesson until you turn sharing on.</span>
     </p>
     {{else}}
-    <p class="qr-hint">Students: connect to the same Wi-Fi, then scan this code.</p>
+    <p class="qr-hint">{{if .Public}}Students: scan this code or open the link below.{{else}}Students: connect to the same Wi-Fi, then scan this code.{{end}}</p>
     <div class="qr-frame"><img class="qr" src="{{.URL}}/qr.png" alt="QR code for lesson"></div>
     <label class="sr-only" for="share">Share URL</label>
     <div class="copy-pill">
@@ -39,7 +39,7 @@
       </button>
     </div>
     {{end}}
-    <p class="hint hint-center">LAN IP: {{.IP}}</p>
+    <p class="hint hint-center">{{if .Public}}Public host: {{else}}LAN IP: {{end}}{{.IP}}</p>
   </section>
 
   <section class="card">

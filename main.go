@@ -44,6 +44,9 @@ type app struct {
 	lanIP       string
 	studentPort int
 	maxUpload   int64
+	// publicHost is set in serverless deployments (e.g. Vercel), where there
+	// is no LAN address: share URLs are built from the request host instead.
+	publicHost bool
 }
 
 func main() {
@@ -55,6 +58,37 @@ func main() {
 	flag.Parse()
 	if *teacherPort < 1 || *teacherPort > 65535 || *studentPort < 1 || *studentPort > 65535 || *maxMB < 1 || *maxMB > 1024 {
 		log.Fatal("invalid port or upload size")
+	}
+	// Serverless mode (Vercel Go preset sets PORT and runs this binary):
+	// one server on $PORT serves teacher and student routes, data lives in
+	// /tmp because the deployment filesystem is read-only, and share URLs
+	// use the request host instead of a LAN IP. Note /tmp is ephemeral —
+	// lessons may disappear when the instance is recycled. Uploads are
+	// capped at 4 MiB by default because Vercel Functions reject larger
+	// request bodies; override with LESSONRELAY_MAX_MB.
+	if portEnv := os.Getenv("PORT"); portEnv != "" {
+		port, err := strconv.Atoi(portEnv)
+		if err != nil || port < 1 || port > 65535 {
+			log.Fatalf("invalid PORT %q", portEnv)
+		}
+		dataDir := os.Getenv("LESSONRELAY_DATA_DIR")
+		if dataDir == "" {
+			dataDir = "/tmp/lessonrelay-data"
+		}
+		maxMBValue := int64(4)
+		if v := os.Getenv("LESSONRELAY_MAX_MB"); v != "" {
+			if parsed, err := strconv.ParseInt(v, 10, 64); err == nil && parsed >= 1 && parsed <= 1024 {
+				maxMBValue = parsed
+			}
+		}
+		a, err := newApp(dataDir, "", 0, maxMBValue*1024*1024)
+		if err != nil {
+			log.Fatal(err)
+		}
+		a.publicHost = true
+		server := &http.Server{Addr: ":" + portEnv, Handler: a.combinedHandler(), ReadHeaderTimeout: 10 * time.Second}
+		log.Printf("LessonRelay (serverless): listening on port %d, data dir %s", port, dataDir)
+		log.Fatal(server.ListenAndServe())
 	}
 	ip := *lanIP
 	if ip == "" {
@@ -176,7 +210,16 @@ func detectLANIP() (string, error) {
 	return "", errors.New("no active LAN IPv4 address found")
 }
 
-func (a *app) shareURL(id string) string {
+func (a *app) shareURL(r *http.Request, id string) string {
+	if a.publicHost && r != nil && r.Host != "" {
+		scheme := "https"
+		if proto := r.Header.Get("X-Forwarded-Proto"); proto != "" {
+			scheme = proto
+		} else if r.TLS == nil {
+			scheme = "http"
+		}
+		return scheme + "://" + r.Host + "/l/" + url.PathEscape(id)
+	}
 	return "http://" + net.JoinHostPort(a.lanIP, strconv.Itoa(a.studentPort)) + "/l/" + url.PathEscape(id)
 }
 
@@ -196,7 +239,7 @@ func (a *app) teacherHandler() http.Handler {
 				origin = r.Header.Get("Referer")
 			}
 			u, err := url.Parse(origin)
-			if err != nil || u.Scheme != "http" || u.Host != r.Host {
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host != r.Host {
 				http.Error(w, "Request must come from the teacher page", http.StatusForbidden)
 				return
 			}
@@ -212,6 +255,19 @@ func (a *app) studentHandler() http.Handler {
 	m.HandleFunc("GET /l/{id}/qr.png", a.qr)
 	m.Handle("GET /static/", http.FileServer(http.FS(assets)))
 	return m
+}
+
+// combinedHandler serves teacher and student routes from one server, for
+// deployments that expose a single port (Vercel sets PORT).
+func (a *app) combinedHandler() http.Handler {
+	teacher, student := a.teacherHandler(), a.studentHandler()
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/l/") {
+			student.ServeHTTP(w, r)
+			return
+		}
+		teacher.ServeHTTP(w, r)
+	})
 }
 
 func render(w http.ResponseWriter, name string, data any) {
@@ -256,12 +312,17 @@ func (a *app) dashboard(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Database unavailable", 500)
 		return
 	}
+	displayIP, displayPort := a.lanIP, strconv.Itoa(a.studentPort)
+	if a.publicHost {
+		displayIP, displayPort = r.Host, ""
+	}
 	render(w, "dashboard.html", struct {
 		Lessons   []lesson
 		IP, Query string
-		Port      int
+		Port      string
 		MaxMB     int64
-	}{list, a.lanIP, q, a.studentPort, a.maxUpload / (1024 * 1024)})
+		Public    bool
+	}{list, displayIP, q, displayPort, a.maxUpload / (1024 * 1024), a.publicHost})
 }
 
 func validatePDF(f io.ReadSeeker, size int64) error {
@@ -375,10 +436,15 @@ func (a *app) teacherLesson(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	displayIP := a.lanIP
+	if a.publicHost {
+		displayIP = r.Host
+	}
 	render(w, "share.html", struct {
 		Lesson  lesson
 		URL, IP string
-	}{l, a.shareURL(l.ID), a.lanIP})
+		Public  bool
+	}{l, a.shareURL(r, l.ID), displayIP, a.publicHost})
 }
 
 func (a *app) editLesson(w http.ResponseWriter, r *http.Request) {
@@ -519,7 +585,7 @@ func (a *app) qr(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	png, err := qrcode.Encode(a.shareURL(l.ID), qrcode.Medium, 256)
+	png, err := qrcode.Encode(a.shareURL(r, l.ID), qrcode.Medium, 256)
 	if err != nil {
 		http.Error(w, "QR unavailable", 500)
 		return

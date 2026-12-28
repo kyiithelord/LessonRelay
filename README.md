@@ -45,6 +45,14 @@ The teacher dashboard can search lessons. Open a lesson to rename it, turn shari
 
 v0.2 focuses on PDF sharing and teacher lesson management. Quizzes and CSV exports are planned for a later release.
 
+## Vercel deployment
+
+This repository also includes a Vercel Go configuration. Deploy from the repository root with the **Go** framework preset. The deployed commit must include `main.go`, `vercel.json`, `.vercelignore`, and the `templates/` and `static/` directories. Vercel sets `PORT`; the app then serves teacher and student routes on that port.
+
+If the site shows `500 FUNCTION_INVOCATION_FAILED`, check the deployment's Runtime Logs and confirm which Git commit and production branch Vercel deployed. Local edits do not reach a Git-connected deployment until they are committed and pushed to that branch.
+
+Vercel's temporary filesystem is not durable. The SQLite database and uploaded PDFs can disappear when an instance restarts, and separate instances may not share them. The public teacher page also has no login. Use the Vercel deployment only for a temporary demo; the local Wi-Fi version is the supported way to keep lessons and restrict teacher access.
+
 ## Contributing
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development and pull request workflow.

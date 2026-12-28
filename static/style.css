@@ -78,6 +78,7 @@ body {
 
 .brand {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 10px;
   font-size: 1.05rem;
@@ -96,6 +97,7 @@ body {
 
 .lan-pill {
   display: inline-flex;
+  min-width: 0;
   align-items: center;
   gap: 8px;
   padding: 7px 14px;
@@ -105,6 +107,13 @@ body {
   font-family: var(--mono);
   font-size: 0.8rem;
   font-weight: 600;
+}
+
+.lan-pill-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lan-dot {
